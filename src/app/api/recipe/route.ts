@@ -4,6 +4,8 @@ import {
   assertPromptLength,
   checkApiKey,
   checkRateLimit,
+  MAX_PROMPT_BODY_BYTES,
+  readJsonBody,
   toErrorResponse,
 } from '@/lib/api-guard';
 import { recipeSchema } from '@/lib/recipe-schema';
@@ -42,7 +44,9 @@ export async function POST(request: Request): Promise<Response> {
     const rateLimited = checkRateLimit(request);
     if (rateLimited) return rateLimited;
 
-    const prompt = readPrompt(await request.json()).trim();
+    const parsed = await readJsonBody(request, MAX_PROMPT_BODY_BYTES);
+    if ('error' in parsed) return parsed.error;
+    const prompt = readPrompt(parsed.body).trim();
 
     if (!prompt) {
       return Response.json({ error: 'Prompt is required' }, { status: 400 });

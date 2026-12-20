@@ -4,6 +4,8 @@ import {
   assertPromptLength,
   checkApiKey,
   checkRateLimit,
+  MAX_PROMPT_BODY_BYTES,
+  readJsonBody,
   toErrorResponse,
 } from '@/lib/api-guard';
 
@@ -17,7 +19,9 @@ export async function POST(request: Request): Promise<Response> {
     const rateLimited = checkRateLimit(request);
     if (rateLimited) return rateLimited;
 
-    const { prompt } = (await request.json()) as { prompt?: string };
+    const parsed = await readJsonBody(request, MAX_PROMPT_BODY_BYTES);
+    if ('error' in parsed) return parsed.error;
+    const { prompt } = parsed.body as { prompt?: string };
 
     if (!prompt?.trim()) {
       return Response.json({ error: 'Prompt is required' }, { status: 400 });

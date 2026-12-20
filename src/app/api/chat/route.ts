@@ -2,6 +2,8 @@ import {
   assertMessagesSize,
   checkApiKey,
   checkRateLimit,
+  MAX_CHAT_BODY_BYTES,
+  readJsonBody,
   toErrorResponse,
   ValidationError,
 } from '@/lib/api-guard';
@@ -62,8 +64,9 @@ export async function POST(request: Request): Promise<Response> {
     if (rateLimited) return rateLimited;
 
     // Parse and validate request
-    const body = await request.json();
-    const { messages, model } = validateRequest(body);
+    const parsed = await readJsonBody(request, MAX_CHAT_BODY_BYTES);
+    if ('error' in parsed) return parsed.error;
+    const { messages, model } = validateRequest(parsed.body);
 
     // Create streaming response
     const result = streamText({
