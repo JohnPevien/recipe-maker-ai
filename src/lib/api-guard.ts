@@ -33,6 +33,18 @@ export function checkApiKey(): Response | null {
   return null;
 }
 
+/** 403 unless the call comes from this app's own pages; browsers always send Origin on POST. */
+export function checkSameOrigin(request: Request): Response | null {
+  // request.url always says localhost under `next start`, so prefer Host.
+  const host = request.headers.get('host') ?? new URL(request.url).host;
+  try {
+    if (new URL(request.headers.get('origin') ?? '').host === host) return null;
+  } catch {
+    // Missing or malformed Origin: refuse below.
+  }
+  return Response.json({ error: 'Forbidden' }, { status: 403 });
+}
+
 /** 429 response when the caller IP is over budget, else null. */
 export function checkRateLimit(request: Request): Response | null {
   const now = Date.now();

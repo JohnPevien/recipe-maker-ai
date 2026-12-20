@@ -4,6 +4,7 @@ import {
   assertPromptLength,
   checkApiKey,
   checkRateLimit,
+  checkSameOrigin,
   MAX_PROMPT_BODY_BYTES,
   readJsonBody,
   toErrorResponse,
@@ -13,6 +14,9 @@ const MODEL = 'deepseek-chat';
 
 export async function POST(request: Request): Promise<Response> {
   try {
+    const originError = checkSameOrigin(request);
+    if (originError) return originError;
+
     const keyError = checkApiKey();
     if (keyError) return keyError;
 
@@ -21,7 +25,7 @@ export async function POST(request: Request): Promise<Response> {
 
     const parsed = await readJsonBody(request, MAX_PROMPT_BODY_BYTES);
     if ('error' in parsed) return parsed.error;
-    const { prompt } = parsed.body as { prompt?: string };
+    const { prompt } = (parsed.body ?? {}) as { prompt?: string };
 
     if (!prompt?.trim()) {
       return Response.json({ error: 'Prompt is required' }, { status: 400 });

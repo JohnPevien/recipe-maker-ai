@@ -2,6 +2,7 @@ import {
   assertMessagesSize,
   checkApiKey,
   checkRateLimit,
+  checkSameOrigin,
   MAX_CHAT_BODY_BYTES,
   readJsonBody,
   toErrorResponse,
@@ -57,6 +58,9 @@ const kitchenTools = {
 // Main handler
 export async function POST(request: Request): Promise<Response> {
   try {
+    const originError = checkSameOrigin(request);
+    if (originError) return originError;
+
     const keyError = checkApiKey();
     if (keyError) return keyError;
 

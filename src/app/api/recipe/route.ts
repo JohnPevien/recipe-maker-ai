@@ -4,6 +4,7 @@ import {
   assertPromptLength,
   checkApiKey,
   checkRateLimit,
+  checkSameOrigin,
   MAX_PROMPT_BODY_BYTES,
   readJsonBody,
   toErrorResponse,
@@ -38,6 +39,9 @@ function readPrompt(raw: unknown): string {
 
 export async function POST(request: Request): Promise<Response> {
   try {
+    const originError = checkSameOrigin(request);
+    if (originError) return originError;
+
     const keyError = checkApiKey();
     if (keyError) return keyError;
 
